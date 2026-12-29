@@ -21,28 +21,28 @@ int mob_target
     if key_delay < 0 {
 
         if :MOVE == state {
-            ivec2 prev = selector
-            if held(:UP) { selector.y -= 1 }
-            if held(:DOWN) { selector.y += 1 }
-            if held(:LEFT) { selector.x -= 1 }
-            if held(:RIGHT) { selector.x += 1 }
-            if prev != selector {
+            ivec2 prev = selector_target
+            if held(:UP) { selector_target.y -= 1 }
+            if held(:DOWN) { selector_target.y += 1 }
+            if held(:LEFT) { selector_target.x -= 1 }
+            if held(:RIGHT) { selector_target.x += 1 }
+            if prev != selector_target {
                 key_delay = 5
-                if selector.x < map_bounds[0]-1 || selector.x > map_bounds[2]+1 {
-                    selector.x = prev.x
+                if selector_target.x < map_bounds[0]-1 || selector_target.x > map_bounds[2]+1 {
+                    selector_target.x = prev.x
                 }
-                if selector.y < map_bounds[1]-1  || selector.y > map_bounds[3]+1 {
-                    selector.y = prev.y
+                if selector_target.y < map_bounds[1]-1  || selector_target.y > map_bounds[3]+1 {
+                    selector_target.y = prev.y
                 }
             }
             
             if pressed(:FIRE) {
-                int idx = selector.y * MAPW + selector.x
+                int idx = selector_target.y * MAPW + selector_target.x
                 bool valid = move_dist[idx] > -1
                 if valid {
                     for p in 0..len(party) {
                         if p == sel_party_member { continue }
-                        if party[p].pos.x == selector.x && party[p].pos.y == selector.y {
+                        if party[p].pos.x == selector_target.x && party[p].pos.y == selector_target.y {
                             valid = false
                             break
                         }
@@ -86,7 +86,7 @@ int mob_target
             if pressed(:FIRE) {
                 if popup_dir == :DOWN {
                     sel_party_member = (sel_party_member + 1) % len(party)
-                    selector = party[sel_party_member].pos
+                    selector_target = party[sel_party_member].pos
                     state = :MOVE
                     update_move_dist(party[sel_party_member].pos)
                 } else if popup_dir == :UP && len(valid_targets) > 0 {
@@ -94,28 +94,28 @@ int mob_target
                     int idx = valid_targets[0]
                     int ix = idx % MAPW
                     int iy = ((idx - ix) / MAPW) as int
-                    selector = [ix, iy] as ivec2
+                    selector_target = [ix, iy] as ivec2
                 }
             }
 
         }
         else if :TARGET == state {
-            ivec2 prev = selector
-            if held(:UP) { selector.y -= 1 }
-            if held(:DOWN) { selector.y += 1 }
-            if held(:LEFT) { selector.x -= 1 }
-            if held(:RIGHT) { selector.x += 1 }
-            if prev != selector {
+            ivec2 prev = selector_target
+            if held(:UP) { selector_target.y -= 1 }
+            if held(:DOWN) { selector_target.y += 1 }
+            if held(:LEFT) { selector_target.x -= 1 }
+            if held(:RIGHT) { selector_target.x += 1 }
+            if prev != selector_target {
                 key_delay = 5
-                if selector.x < map_bounds[0]-1 || selector.x > map_bounds[2]+1 {
-                    selector.x = prev.x
+                if selector_target.x < map_bounds[0]-1 || selector_target.x > map_bounds[2]+1 {
+                    selector_target.x = prev.x
                 }
-                if selector.y < map_bounds[1]-1  || selector.y > map_bounds[3]+1 {
-                    selector.y = prev.y
+                if selector_target.y < map_bounds[1]-1  || selector_target.y > map_bounds[3]+1 {
+                    selector_target.y = prev.y
                 }
             }
             if pressed(:FIRE) {
-                int sidx = selector.y * MAPW + selector.x
+                int sidx = selector_target.y * MAPW + selector_target.x
                 bool valid = false
                 for t in 0..len(valid_targets) {
                     if valid_targets[t] == sidx {
@@ -140,7 +140,7 @@ int mob_target
    
     if :NEXT_PARTY_MEMBER == state {
         sel_party_member = (sel_party_member + 1) % len(party)
-        selector = party[sel_party_member].pos
+        selector_target = party[sel_party_member].pos
         state = :MOVE
         update_move_dist(party[sel_party_member].pos)
     }
@@ -173,10 +173,7 @@ int mob_target
         }
     }
     
-    camera = selector
-    if camera.y < map_bounds[1] + 4 { camera.y = map_bounds[1] + 4 }
-    if camera.y > map_bounds[3] - 3 { camera.y = map_bounds[3] - 3 }
-    if camera.x < map_bounds[0] + 8 { camera.x = map_bounds[0] + 8 }
-    if camera.x > map_bounds[2] - 7 { camera.x = map_bounds[2] - 7 }
-    
+    set_camera_target(selector_target)
+    update_camera()
+    update_selector()
 }

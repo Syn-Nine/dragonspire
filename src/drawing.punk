@@ -92,16 +92,16 @@ int battle_slide_timer = 16
     
     
     // draw selector
-    ivec2 pos = [camera_px.x + selector.x * cam_scale * 2, camera_px.y + selector.y * cam_scale * 2]
+    ivec2 pos = [(camera_px.x + selector.x * cam_scale * 2) as int, (camera_px.y + selector.y * cam_scale * 2) as int]
     
     if :MOVE == state {
         int clr = WHITE
-        int sidx = selector.y * MAPW + selector.x
+        int sidx = selector_target.y * MAPW + selector_target.x
         bool valid = move_dist[sidx] > -1
         if valid {
             for p in 0..len(party) {
                 if p == sel_party_member { continue }
-                if party[p].pos.x == selector.x && party[p].pos.y == selector.y {
+                if party[p].pos.x == selector_target.x && party[p].pos.y == selector_target.y {
                     valid = false
                     break
                 }
@@ -113,7 +113,7 @@ int battle_slide_timer = 16
 
     if :TARGET == state {
         int clr = WHITE
-        int sidx = selector.y * MAPW + selector.x
+        int sidx = selector_target.y * MAPW + selector_target.x
         bool valid = false
         for t in 0..len(valid_targets) {
             if valid_targets[t] == sidx {

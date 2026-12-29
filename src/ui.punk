@@ -3,8 +3,29 @@
 //-----------------------------------------------------------------------------
 
 
-ivec2 selector
+vec2 selector
+ivec2 selector_target
+
 float select_alpha = 0
 
 enum popup_dir = :INVALID
 
+
+//-----------------------------------------------------------------------------
+fn update_selector() {
+    vec2 dpos = selector_target - selector
+    float fmag = math::sqrt(dpos.x * dpos.x + dpos.y * dpos.y)
+    if fmag < 0.125 {
+        selector = selector_target
+        return
+    }
+
+    float speed = math::min(0.3, fmag)
+    float dx = dpos.x * speed / fmag
+    float dy = dpos.y * speed / fmag
+    if math::abs(dx) > math::abs(dpos.x) { dx = dpos.x }
+    if math::abs(dy) > math::abs(dpos.y) { dy = dpos.y }
+    
+    selector.x += dx
+    selector.y += dy
+}

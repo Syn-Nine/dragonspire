@@ -2,10 +2,53 @@
 // game camera
 //-----------------------------------------------------------------------------
 
-ivec2 camera
-ivec2 camera_px
-
+vec2 camera
 ivec2 camera_target
+ivec2 camera_px
 
 int cam_scale = 8
 
+
+//-----------------------------------------------------------------------------
+fn set_camera(vec2 pos) {
+    apply_camera_bound(&pos)
+    camera = pos
+    camera_target = camera as ivec2
+}
+
+
+//-----------------------------------------------------------------------------
+fn set_camera_target(vec2 pos) {
+    apply_camera_bound(&pos)
+    camera_target = pos as ivec2
+}
+
+
+//-----------------------------------------------------------------------------
+fn apply_camera_bound(vec2& pos) {
+    if pos.y < map_bounds[1] + 4 { pos.y = map_bounds[1] + 4 }
+    if pos.y > map_bounds[3] - 3 { pos.y = map_bounds[3] - 3 }
+    if pos.x < map_bounds[0] + 8 { pos.x = map_bounds[0] + 8 }
+    if pos.x > map_bounds[2] - 7 { pos.x = map_bounds[2] - 7 }
+}
+
+
+//-----------------------------------------------------------------------------
+fn update_camera() {
+    vec2 dpos = camera_target - camera
+    float fmag = math::sqrt(dpos.x * dpos.x + dpos.y * dpos.y)
+    if fmag < 0.125 {
+        camera = camera_target
+        return
+    }
+
+    float speed = math::min(0.3, fmag)
+    float dx = dpos.x * speed / fmag
+    float dy = dpos.y * speed / fmag
+    if math::abs(dx) > math::abs(dpos.x) { dx = dpos.x }
+    if math::abs(dy) > math::abs(dpos.y) { dy = dpos.y }
+    
+    camera.x += dx
+    camera.y += dy
+    apply_camera_bound(&camera)
+}

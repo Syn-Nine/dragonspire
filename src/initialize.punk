@@ -11,8 +11,9 @@
     
     gen_mobs()
     
-    camera = party[0].pos
-    selector = camera
+    set_camera(party[0].pos)
+    selector_target = party[0].pos
+    selector = selector_target
     
     update_visibility()
 

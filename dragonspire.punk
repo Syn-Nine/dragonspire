@@ -5,7 +5,7 @@ game "Dragonspire"
 
 import "src/map.punk"
 import "src/pathing.punk"
-import "src/stats.punk"
+import "src/statistics.punk"
 import "src/party.punk"
 import "src/initialize.punk"
 import "src/resources.punk"
