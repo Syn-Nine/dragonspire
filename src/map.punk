@@ -1,0 +1,32 @@
+//-----------------------------------------------------------------------------
+// game maps
+//-----------------------------------------------------------------------------
+
+// map contains data at tile units
+const int MAPW = 32
+const int MAPH = 32
+const int MAPSZ = MAPW * MAPH
+
+list<int> map = list::fill(-1, MAPSZ)
+list<int> map_bounds = [MAPW, MAPH, 0, 0]
+
+// used for map generation
+const int MAP_FLOOR = 0
+const int MAP_WALL = 1
+
+
+// room contains data at double tile units
+const int ROOMW = MAPW * 2
+const int ROOMH = MAPH * 2
+const int ROOMSZ = ROOMW * ROOMH
+list<int> room = list::fill(-1, ROOMSZ)
+
+
+// local lighting and fog of war
+const int VIS_SIZE = 11
+const int VIS_CENTER = 5
+const int VIS_RADIUS_SQ = 36
+
+list<float> lightmap = list::fill(0.0, MAPSZ)
+list<float> lightmap64 = list::fill(0.0, ROOMSZ)
+list<int> seen64 = list::fill(0, ROOMSZ)

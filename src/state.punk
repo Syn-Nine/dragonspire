@@ -1,0 +1,182 @@
+//-----------------------------------------------------------------------------
+// game state
+//-----------------------------------------------------------------------------
+
+enum state = :INVALID
+ivec2 sel_target
+
+
+int advance_timer
+const int ADVANCE_DURATION = 12
+list<int> advance_path
+ivec2 advance_start
+ivec2 advance_target
+list<int> valid_targets
+int mob_target
+
+@update {
+    select_alpha = 0.5 + 0.5 * math::sin(chrono::ticks()/5)
+    
+    key_delay -= 1
+    if key_delay < 0 {
+
+        if :MOVE == state {
+            ivec2 prev = selector
+            if held(:UP) { selector.y -= 1 }
+            if held(:DOWN) { selector.y += 1 }
+            if held(:LEFT) { selector.x -= 1 }
+            if held(:RIGHT) { selector.x += 1 }
+            if prev != selector {
+                key_delay = 5
+                if selector.x < map_bounds[0]-1 || selector.x > map_bounds[2]+1 {
+                    selector.x = prev.x
+                }
+                if selector.y < map_bounds[1]-1  || selector.y > map_bounds[3]+1 {
+                    selector.y = prev.y
+                }
+            }
+            
+            if pressed(:FIRE) {
+                int idx = selector.y * MAPW + selector.x
+                bool valid = move_dist[idx] > -1
+                if valid {
+                    for p in 0..len(party) {
+                        if p == sel_party_member { continue }
+                        if party[p].pos.x == selector.x && party[p].pos.y == selector.y {
+                            valid = false
+                            break
+                        }
+                    }
+                }
+                if valid {
+                    state = :ADVANCE
+                    advance_timer = 0
+                    advance_start = party[sel_party_member].pos
+                    advance_target = advance_start
+
+                    advance_path = [idx]
+                    int cost = move_dist[idx]
+                    while cost > 0 {
+                        int c0 = move_dist[idx - MAPW]
+                        int c1 = move_dist[idx - 1]
+                        int c2 = move_dist[idx + 1]
+                        int c3 = move_dist[idx + MAPW]
+
+                        if c0 == cost - 1 {
+                            idx = idx - MAPW
+                        } else if c1 == cost - 1 {
+                            idx = idx - 1
+                        } else if c2 == cost - 1 {
+                            idx = idx + 1
+                        } else if c3 == cost - 1 {
+                            idx = idx + MAPW
+                        }
+                        advance_path.push(idx)
+                        cost = move_dist[idx]
+                    }
+                }
+            }
+        }
+        else if :POPUP == state {
+            if held(:UP) { popup_dir = :UP }
+            if held(:DOWN) { popup_dir = :DOWN }
+            if held(:LEFT) { popup_dir = :LEFT }
+            if held(:RIGHT) { popup_dir = :RIGHT }
+
+            if pressed(:FIRE) {
+                if popup_dir == :DOWN {
+                    sel_party_member = (sel_party_member + 1) % len(party)
+                    selector = party[sel_party_member].pos
+                    state = :MOVE
+                    update_move_dist(party[sel_party_member].pos)
+                } else if popup_dir == :UP && len(valid_targets) > 0 {
+                    state = :TARGET
+                    int idx = valid_targets[0]
+                    int ix = idx % MAPW
+                    int iy = ((idx - ix) / MAPW) as int
+                    selector = [ix, iy] as ivec2
+                }
+            }
+
+        }
+        else if :TARGET == state {
+            ivec2 prev = selector
+            if held(:UP) { selector.y -= 1 }
+            if held(:DOWN) { selector.y += 1 }
+            if held(:LEFT) { selector.x -= 1 }
+            if held(:RIGHT) { selector.x += 1 }
+            if prev != selector {
+                key_delay = 5
+                if selector.x < map_bounds[0]-1 || selector.x > map_bounds[2]+1 {
+                    selector.x = prev.x
+                }
+                if selector.y < map_bounds[1]-1  || selector.y > map_bounds[3]+1 {
+                    selector.y = prev.y
+                }
+            }
+            if pressed(:FIRE) {
+                int sidx = selector.y * MAPW + selector.x
+                bool valid = false
+                for t in 0..len(valid_targets) {
+                    if valid_targets[t] == sidx {
+                        for m in 0..len(mobs) {
+                            int midx = mobs[m].pos.y * MAPW + mobs[m].pos.x
+                            if sidx == midx {
+                                mob_target = m
+                                break
+                            }
+                        }
+                        valid = true
+                        break
+                    }
+                }
+                if valid {
+                    state = :BATTLE_SLIDE_IN
+                    battle_slide_timer = 16
+                }
+            }
+        }
+    }
+   
+    if :NEXT_PARTY_MEMBER == state {
+        sel_party_member = (sel_party_member + 1) % len(party)
+        selector = party[sel_party_member].pos
+        state = :MOVE
+        update_move_dist(party[sel_party_member].pos)
+    }
+
+    if :ADVANCE == state {
+        advance_timer -= 1
+        if advance_timer < 0 {
+            if len(advance_path) == 0 {
+                state = :POPUP
+                party[sel_party_member].pos = advance_target
+                update_visibility()
+                valid_targets = []
+                int pidx = advance_target.y * MAPW + advance_target.x
+                for m in 0..len(mobs) {
+                    if mobs[m].health == 0 { continue }
+                    int midx = mobs[m].pos.y * MAPW + mobs[m].pos.x
+                    if midx == pidx -1 || midx == pidx + 1 || midx == pidx - MAPW || midx == pidx + MAPW {
+                        valid_targets.push(midx)
+                    }
+                }
+            } else  {
+                int idx = advance_path[len(advance_path)-1]
+                int ix = idx % MAPW
+                int iy = ((idx - ix) / MAPW) as int
+                advance_start = advance_target
+                advance_target = [ix, iy] as ivec2
+                advance_path.pop()
+                advance_timer = ADVANCE_DURATION
+            }
+        }
+    }
+    
+    camera = selector
+    if camera.y < map_bounds[1] + 4 { camera.y = map_bounds[1] + 4 }
+    if camera.y > map_bounds[3] - 3 { camera.y = map_bounds[3] - 3 }
+    if camera.x < map_bounds[0] + 8 { camera.x = map_bounds[0] + 8 }
+    if camera.x > map_bounds[2] - 7 { camera.x = map_bounds[2] - 7 }
+    
+}

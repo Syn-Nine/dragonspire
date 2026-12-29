@@ -1,0 +1,36 @@
+//-----------------------------------------------------------------------------
+// monsters
+//-----------------------------------------------------------------------------
+
+list<obj> mobs
+
+//-----------------------------------------------------------------------------
+fn gen_mobs() {
+    list<int> I = 0..MAPSZ
+    random::shuffle(&I)
+
+    int nmobs = 32
+    for ii in 0..MAPSZ {
+        int i = I[ii]
+        int ix = i % MAPW
+        int iy = ((i - ix) / MAPW) as int
+        bool valid = MAP_FLOOR == map[i]
+        if valid {
+            for p in 0..len(party) {
+                if party[p].pos.x == ix && party[p].pos.y == iy {
+                    valid = false
+                    break
+                }
+            }
+        }
+        if valid {
+            mobs.push({
+                ivec2 .pos = [ix, iy],
+                int .health = 10,
+                int .icon = 0
+            })
+            if len(mobs) == nmobs { break }
+        }
+    }
+    
+}

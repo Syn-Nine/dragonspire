@@ -1,0 +1,25 @@
+//-----------------------------------------------------------------------------
+// resource loading
+//-----------------------------------------------------------------------------
+
+
+string assets = "../assets"
+
+// textures
+int party_tex = sprite::load(assets + "/party.png", frame_width=16, frame_height=16)
+int mobs_sm_tex = sprite::load(assets + "/mobs_sm.png", frame_width=16, frame_height=16)
+int tile_tex = sprite::load(assets + "/tiles.png", frame_width=8, frame_height=8)
+int icon_tex = sprite::load(assets + "/icons.png", frame_width=16, frame_height=16)
+
+// backgrounds
+int bg_dungeon_tex = sprite::load(assets + "/backgrounds/dungeon.png")
+
+// battle sprites
+int battle_slime_tex = sprite::load(assets + "/battle_sprites/slime.png")
+int battle_slime_atk_tex = sprite::load(assets + "/battle_sprites/slime_atk.png")
+
+int battle_hero_tex = sprite::load(assets + "/battle_sprites/hero.png")
+int battle_hero_atk_tex = sprite::load(assets + "/battle_sprites/hero_atk.png")
+
+int battle_slash_tex = sprite::load(assets + "/battle_sprites/slash.png")
+

@@ -1,0 +1,24 @@
+//-----------------------------------------------------------------------------
+// Dragonspire by Syn9
+//-----------------------------------------------------------------------------
+game "Dragonspire"
+
+import "src/map.punk"
+import "src/pathing.punk"
+import "src/stats.punk"
+import "src/party.punk"
+import "src/initialize.punk"
+import "src/resources.punk"
+import "src/gen.punk"
+import "src/mobs.punk"
+import "src/camera.punk"
+import "src/input.punk"
+import "src/state.punk"
+import "src/ui.punk"
+import "src/visibility.punk"
+import "src/drawing.punk"
+
+
+// temp workspace
+import "src/workspace.punk"
+

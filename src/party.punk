@@ -1,0 +1,46 @@
+//-----------------------------------------------------------------------------
+// the adventure party
+//-----------------------------------------------------------------------------
+
+list<obj> party
+int sel_party_member = 0
+
+
+// prototype for a party character
+obj char_proto = {
+    int .health = 10,
+    int .character = 0,
+    ivec2 .pos = [0, 0],
+    int .level = 1,
+    obj .stats = char_stats_proto,
+}
+
+
+// put some characters in the party
+//-----------------------------------------------------------------------------
+fn init_party() {
+    party = []
+    for i in 0..5 {
+        obj o = char_proto
+        o.character = i
+        party.push(o)
+    }
+
+    ivec2 player
+    while true {
+        player = [rand(1..31), rand(1..31)]
+        int idx = player.y * MAPW + player.x
+        if map[idx] == MAP_FLOOR && map[idx - 1] == MAP_FLOOR && map[idx + 1] == MAP_FLOOR && map[idx - MAPW] == MAP_FLOOR && map[idx + MAPW] == MAP_FLOOR {
+            break
+        }
+    }
+    party[0].pos = player
+    party[1].pos = player + [0, -1] as ivec2
+    party[2].pos = player + [-1, 0] as ivec2
+    party[3].pos = player + [1, 0] as ivec2
+    party[4].pos = player + [0, 1] as ivec2
+
+    sel_party_member = 0
+
+}
+

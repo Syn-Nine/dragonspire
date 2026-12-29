@@ -1,0 +1,208 @@
+int battle_slide_timer = 16
+
+@draw {
+    clear(BLACK)
+    
+    camera_px = [(160 - camera.x * cam_scale*2) as int, (90 - camera.y * cam_scale*2) as int]
+    
+    
+    // draw tiles
+    for y in 0..ROOMH {
+        for x in 0..ROOMW {
+            int idx = y * ROOMW + x
+            int tile = room[idx]
+            if tile > -1 && (lightmap64[idx] > 0.001 || seen64[idx] > 0) {
+                sprite::draw(tile_tex, [camera_px.x + x * cam_scale, camera_px.y + y * cam_scale], frame = tile, width = cam_scale, height = cam_scale)
+            }
+        }
+    }
+    
+    // draw valid moves
+    if :MOVE == state {
+        for y in 0..MAPH {
+            for x in 0..MAPW {
+                int idx = y * MAPW + x
+                bool valid = move_dist[idx] > -1
+                if valid {
+                    for p in 0..len(party) {
+                        if p == sel_party_member { continue }
+                        if party[p].pos.x == x && party[p].pos.y == y {
+                            valid = false
+                            break
+                        }
+                    }
+                }
+                if valid {
+                    sprite::draw(icon_tex, [camera_px.x + x * cam_scale * 2, camera_px.y + y * cam_scale * 2], frame = 23, alpha = 0.25 + 0.5 * select_alpha, color = OCEAN, width = cam_scale * 2, height = cam_scale * 2)
+                }
+            }
+        }
+    }
+
+    // draw valid targets
+    if :TARGET == state {
+        for t in 0..len(valid_targets) {
+            int idx = valid_targets[t]
+            int ix = idx % MAPW
+            int iy = ((idx - ix) / MAPW) as int
+            sprite::draw(icon_tex, [camera_px.x + ix * cam_scale * 2, camera_px.y + iy * cam_scale * 2], frame = 23, alpha = 0.25 + 0.5 * select_alpha, color = RED, width = cam_scale * 2, height = cam_scale * 2)
+        }
+    }
+
+    // draw party
+    for p in 0..5 {
+        if p == sel_party_member {
+            if :MOVE == state {
+                sprite::draw(party_tex, [camera_px.x + party[p].pos.x * cam_scale * 2, camera_px.y + party[p].pos.y * cam_scale * 2 - 4], frame = party[p].character, width = cam_scale * 2, height = cam_scale * 2)
+                sprite::draw(party_tex, [camera_px.x + party[p].pos.x * cam_scale * 2, camera_px.y + party[p].pos.y * cam_scale * 2 - 4], frame = party[p].character + 12, width = cam_scale * 2, height = cam_scale * 2, alpha = 0.75 * select_alpha)
+            } else if :ADVANCE == state {
+                float ratio = 0.5 + 0.5 * math::cos(pi * advance_timer / ADVANCE_DURATION)
+                vec2 pos
+                pos.x = advance_start.x + (advance_target.x - advance_start.x) * ratio
+                pos.y = advance_start.y + (advance_target.y - advance_start.y) * ratio
+                sprite::draw(party_tex, [camera_px.x + pos.x * cam_scale * 2, camera_px.y + pos.y * cam_scale * 2 - 4], frame = party[p].character, width = cam_scale * 2, height = cam_scale * 2)
+            } else {
+                sprite::draw(party_tex, [camera_px.x + party[p].pos.x * cam_scale * 2, camera_px.y + party[p].pos.y * cam_scale * 2 - 4], frame = party[p].character, width = cam_scale * 2, height = cam_scale * 2)
+            }
+        } else {
+            sprite::draw(party_tex, [camera_px.x + party[p].pos.x * cam_scale * 2, camera_px.y + party[p].pos.y * cam_scale * 2 - 4], frame = party[p].character, width = cam_scale * 2, height = cam_scale * 2)
+        }
+    }
+
+    // draw mobs
+    for m in 0..len(mobs) {
+        if mobs[m].health == 0 { continue }
+        int idx = mobs[m].pos.y * MAPW + mobs[m].pos.x
+        if lightmap[idx] > 0 {
+            sprite::draw(mobs_sm_tex, [camera_px.x + mobs[m].pos.x * cam_scale * 2, camera_px.y + mobs[m].pos.y * cam_scale * 2 - 4], frame = mobs[m].icon, width = cam_scale * 2, height = cam_scale * 2)
+        }
+    }
+
+    // draw fog
+    for y in 0..ROOMH {
+        for x in 0..ROOMW {
+            int idx = y * ROOMW + x
+            float lum = math::max(0.25 * seen64[idx], lightmap64[idx])
+            if room[idx] > -1 {
+                rectangle([camera_px.x + x * cam_scale, camera_px.y + y * cam_scale], [cam_scale, cam_scale], BLACK, alpha = 1 - lum)
+            }
+        }
+    }
+    
+    
+    
+    // draw selector
+    ivec2 pos = [camera_px.x + selector.x * cam_scale * 2, camera_px.y + selector.y * cam_scale * 2]
+    
+    if :MOVE == state {
+        int clr = WHITE
+        int sidx = selector.y * MAPW + selector.x
+        bool valid = move_dist[sidx] > -1
+        if valid {
+            for p in 0..len(party) {
+                if p == sel_party_member { continue }
+                if party[p].pos.x == selector.x && party[p].pos.y == selector.y {
+                    valid = false
+                    break
+                }
+            }
+        }
+        if !valid { clr = RED }
+        sprite::draw(icon_tex, pos, frame = 18, alpha = 0.5 + 0.5 * select_alpha, color = clr, width = cam_scale * 2, height = cam_scale * 2)
+    }
+
+    if :TARGET == state {
+        int clr = WHITE
+        int sidx = selector.y * MAPW + selector.x
+        bool valid = false
+        for t in 0..len(valid_targets) {
+            if valid_targets[t] == sidx {
+                valid = true
+                break
+            }
+        }
+        if !valid { clr = RED }
+        sprite::draw(icon_tex, pos, frame = 18, alpha = 0.5 + 0.5 * select_alpha, color = clr, width = cam_scale * 2, height = cam_scale * 2)
+    }
+
+
+    if :POPUP == state {
+        sprite::draw(icon_tex, pos + [-21, -4] as ivec2, frame = popup_dir == :LEFT ? 7 : 1)
+        sprite::draw(icon_tex, pos + [21, -4] as ivec2, frame = popup_dir == :RIGHT ? 8 : 2)
+        if len(valid_targets) > 0 {
+            sprite::draw(icon_tex, pos + [0, -25] as ivec2, frame = popup_dir == :UP ? 10 : 4)
+        } else {
+            sprite::draw(icon_tex, pos + [0, -25] as ivec2, frame = 16)
+        }
+        sprite::draw(icon_tex, pos + [0, 17] as ivec2, frame = popup_dir == :DOWN ? 11 : 5)
+
+        int ofs = 0
+        if select_alpha > 0.5 { ofs = 1 }
+        sprite::draw(icon_tex, pos + [0, ofs] as ivec2, frame = 20)
+        sprite::draw(icon_tex, pos + [0, -8 - ofs] as ivec2, frame = 19)
+        sprite::draw(icon_tex, pos + [-ofs - 4, -4] as ivec2, frame = 21)
+        sprite::draw(icon_tex, pos + [ofs + 4, -4] as ivec2, frame = 22)
+    }
+
+
+    /*rectangle([213, 73], [97, 97], BLACK)
+    for y in 0..MAPH {
+        for x in 0..MAPW {
+            int xx = 214 + x * 3
+            int yy = 74 + y * 3
+
+            int idx = y * MAPW + x
+            if -1 == map[idx] {
+                rectangle([xx, yy], [2, 2], INK)
+            } else {
+                rectangle([xx, yy], [2, 2], map[idx])
+            }
+        }
+    }*/
+
+    if state == :BATTLE_SLIDE_IN || state == :BATTLE_SLIDE_OUT || state == :BATTLE_ANIMATE {    
+        battle_slide_timer -= 1
+        if battle_slide_timer < 0 {
+            battle_slide_timer = 0
+            if state == :BATTLE_SLIDE_IN {
+                state = :BATTLE_ANIMATE
+                battle_slide_timer = 24
+            } else if state == :BATTLE_ANIMATE {
+                battle_slide_timer = 24
+                state = :BATTLE_SLIDE_OUT
+            } else if state == :BATTLE_SLIDE_OUT {
+                state = :NEXT_PARTY_MEMBER
+            }
+        }
+        float ratio = 1
+        int xofs
+        if state == :BATTLE_SLIDE_IN {
+            ratio = 1 - battle_slide_timer / 24
+            xofs = (160 * (0.5 + 0.5 * math::cos(pi * ratio))) as int
+        }
+        else if state == :BATTLE_SLIDE_OUT {
+            ratio = battle_slide_timer / 24
+            xofs = (-160 * (0.5 + 0.5 * math::cos(pi * ratio))) as int
+        }
+        else if state == :NEXT_PARTY_MEMBER {
+            ratio = 0
+            mobs[mob_target].health = 0
+        }
+
+        rectangle([0,0], [320,180], BLACK, alpha = ratio)
+        sprite::draw(bg_dungeon_tex, [- xofs, 30], alpha = ratio)
+        sprite::draw(bg_dungeon_tex, [-320 - xofs, 30], alpha = ratio)
+        sprite::draw(battle_slime_tex, [32 - xofs, 150-64-8], alpha = ratio)
+        if state == :BATTLE_SLIDE_IN || state == :BATTLE_SLIDE_OUT{
+            sprite::draw(battle_hero_tex, [320 - 32 - xofs - 96, 150-64-8], alpha = ratio)
+        } else if state == :BATTLE_ANIMATE {
+            sprite::draw(battle_hero_atk_tex, [320 - 32 - xofs - 96, 150-64-8], alpha = ratio)
+        }
+        // sprite::draw(battle_slash_tex, [32 - xofs, 150-64-8], color = ICE)
+    }
+
+    rectangle([0,0], [320,180], CREAM, alpha = 0.2, mode = :COLOR)
+
+
+}
+

@@ -1,0 +1,16 @@
+//-----------------------------------------------------------------------------
+// game statistics
+//-----------------------------------------------------------------------------
+
+obj char_stats_proto = {
+    int .attack = 1,
+    int .defense = 1,
+    int .magic_power = 1,
+    int .mag_defense = 1,
+    int .counter = 1,
+    int .focus = 1,
+    int .guard = 1,
+    int .initiative = 1,
+    int .stamina = 1,
+    int .wisdom = 1,
+}

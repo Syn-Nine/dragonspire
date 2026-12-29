@@ -1,0 +1,58 @@
+//-----------------------------------------------------------------------------
+// pathfinding
+//-----------------------------------------------------------------------------
+
+
+// matrix of how far a movement is from an origin
+list<int> move_dist = list::fill(-1, MAPSZ)
+
+
+//-----------------------------------------------------------------------------
+fn update_move_dist(ivec2 root) {
+    move_dist = list::fill(-1, MAPSZ)    
+    move_dist[root.y * MAPW + root.x] = 0
+    
+    bool keep_going = true
+    while keep_going {
+        keep_going = false
+        list<int> temp = move_dist
+        for ly in 0..VIS_SIZE {
+            int dy = ly - VIS_CENTER
+            int y = root.y + dy
+            if y < 1 || y >= MAPH-1 { continue }
+
+            for lx in 0..VIS_SIZE {
+                int dx = lx - VIS_CENTER
+                int x = root.x + dx
+                int r2 = dx * dx + dy * dy
+                if x < 1 || x >= MAPW-1 || r2 >= VIS_RADIUS_SQ { continue }
+                
+                int idx = y * MAPW + x
+                if temp[idx] > -1 || map[idx] != MAP_FLOOR || lightmap[idx] < 0.001 { continue }
+                
+                int m0 = temp[idx - MAPW]
+                int m1 = temp[idx - 1]
+                int m2 = temp[idx + 1]
+                int m3 = temp[idx + MAPW]
+                int mx = math::max(m0, math::max(m1, math::max(m2, m3))) as int
+
+                bool valid = mx > -1 && mx < 5
+                if valid {
+                    for m in 0..len(mobs) {
+                        if mobs[m].health == 0 { continue }
+                        int midx = mobs[m].pos.y * MAPW + mobs[m].pos.x
+                        if midx == idx{
+                            valid = false
+                            break
+                        }
+                    }
+                }
+                if valid {
+                    
+                    move_dist[idx] = mx + 1
+                    keep_going = true
+                }
+            }
+        }
+    }
+}

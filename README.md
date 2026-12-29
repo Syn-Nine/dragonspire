@@ -1,0 +1,4 @@
+```
+./punk run dragonspire.punk
+```
+

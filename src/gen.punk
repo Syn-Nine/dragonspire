@@ -1,0 +1,422 @@
+
+//-----------------------------------------------------------------------------
+fn gen_map() {
+
+    map = list::fill(-1, MAPSZ)
+    map_bounds = [MAPW, MAPH, 0, 0]
+
+    // simple dungeon generator
+    int maze = 2
+
+    const int TMAPH = 16
+    const int TMAPSZ = MAPW * TMAPH
+
+    // make cell permutation lookup
+    list<int> I
+    for i in 0..TMAPSZ {
+        int x = i % MAPW
+        int y = math::div(i - x, MAPW)
+        if 1 == x % 2 && 1 == y % 2 && x < MAPW-2 && y < TMAPH-2 {
+            I.push(i)
+        }
+    }
+    random::shuffle(&I)
+
+    // add rooms
+    for i in 0..100 {
+
+        // make a room
+        int w = rand(3..=9 by 2)
+        int h = rand(3..=5 by 2)
+
+        int left = rand(1..(MAPW-w) by 2)
+        int top = rand(1..(TMAPH-h) by 2)
+
+        // check for overlap
+        bool pass = true
+        for y in 0..h {
+            for x in 0..w {
+                int idx = (y + top) * MAPW + x + left
+                if map[idx] != -1 { pass = false; break }
+            }
+        }
+
+        if !pass { continue }
+
+        for y in 0..h {
+            for x in 0..w {
+                int idx = (y + top) * MAPW + x + left
+                map[idx] = MAP_WALL
+                if x > 0 && x < w-1 && y > 0 && y < h-1 {
+                    map[idx] = MAP_FLOOR
+                }
+                if rand() < 0.05 {
+                    map[idx] = -1
+                }
+            }
+        }
+    }
+
+
+    while true {
+        // find first available odd cell
+        int cell = -1
+        for y in 1..(TMAPH-2) by 2 {
+            for x in 1..(MAPW-2) by 2 {
+                int idx = y * MAPW + x
+                if -1 == map[idx] { cell = idx; break }
+            }
+            if -1 != cell { break }
+        }
+
+        if cell == -1 { break }
+
+        map[cell] = maze
+        list<int> maze_stack = [cell]
+        int maze_stack_cursor = 0
+
+        while maze_stack_cursor >= 0 {
+            // what options are open?
+            list<ivec2> opts
+            cell = maze_stack[maze_stack_cursor]
+
+            int x = cell % MAPW
+            int y = math::div(cell - x, MAPW)
+            if x >= 3 {
+                if map[cell - 2] == -1 { opts.push([-1, 0]) }
+            }
+            if x <= MAPW-5 {
+                if map[cell + 2] == -1 { opts.push([1, 0]) }
+            }
+            if y >= 3 {
+                if map[cell - MAPW * 2] == -1 { opts.push([0, -1]) }
+            }
+            if y <= TMAPH-5 {
+                if map[cell + MAPW * 2] == -1 { opts.push([0, 1]) }
+            }
+            
+            if opts.is_empty() {
+                maze_stack_cursor -= 1
+                maze_stack.pop()
+                continue
+            }
+
+            ivec2 op = rand(opts)
+            int idx = cell + op.y * MAPW + op.x
+            map[idx] = maze
+            cell += op.y * MAPW * 2 + op.x * 2
+            map[cell] = maze
+
+            maze_stack.push(cell)
+            maze_stack_cursor = len(maze_stack) - 1
+        }
+    }
+
+    
+    // flood fill
+    int flood = BLUE
+    list<int> cells
+    cells.push(MAPW + 1) // top left corner
+    int cell_cursor = 0
+    int cell = cells[cell_cursor]
+    map[cell] = flood
+
+    bool keep_going = true
+    while keep_going {
+        keep_going = false
+        
+        while cell_cursor < len(cells) {
+            int cell = cells[cell_cursor]
+            map[cell] = flood
+            int x = cell % MAPW
+            int y = math::div(cell - x, MAPW)
+            if x > 1 {
+                int idx = cell - 1
+                if map[idx] != -1 && map[idx] != flood {
+                    cells.push(idx)
+                    map[idx] = flood
+                }
+            }
+            if x < MAPW-3 {
+                int idx = cell + 1
+                if map[idx] != -1 && map[idx] != flood {
+                    cells.push(idx)
+                    map[idx] = flood
+                }
+            }
+            if y > 1 {
+                int idx = cell - MAPW
+                if map[idx] != -1 && map[idx] != flood {
+                    cells.push(idx)
+                    map[idx] = flood
+                }
+            }
+            if y < TMAPH-3 {
+                int idx = cell + MAPW
+                if map[idx] != -1 && map[idx] != flood {
+                    cells.push(idx)
+                    map[idx] = flood
+                }
+            }
+            cell_cursor += 1
+        }
+
+        for idx in I {
+            if flood != map[idx] {
+                int x = idx % MAPW
+                int y = math::div(idx - x, MAPW)
+                if x > 2 {
+                    if map[idx - 2] == flood {
+                        cells.push(idx - 1)
+                        map[idx - 1] = flood
+                        keep_going = true
+                        break
+                    }
+                }
+                if x < MAPW-4 {
+                    if map[idx + 2] == flood {
+                        cells.push(idx + 1)
+                        map[idx + 1] = flood
+                        keep_going = true
+                        break
+                    }
+                }
+                if y > 2 {
+                    if map[idx - MAPW * 2] == flood {
+                        cells.push(idx - MAPW)
+                        map[idx - MAPW] = flood
+                        keep_going = true
+                        break
+                    }
+                }
+                if y < TMAPH-4 {
+                    if map[idx + MAPW * 2] == flood {
+                        cells.push(idx + MAPW)
+                        map[idx + MAPW] = flood
+                        keep_going = true
+                        break
+                    }
+                }
+            }
+        }
+
+    }
+
+    // trim tails
+    for i in 0..10 {
+        keep_going = false
+
+        for y in 1..(TMAPH-2) {
+            for x in 1..(MAPW-2) {
+                int idx = y * MAPW + x
+                if flood != map[idx] { map[idx] = -1; continue }
+                int c = 0
+                c += map[idx - 1] == -1 ? 1 : 0
+                c += map[idx + 1] == -1 ? 1 : 0
+                c += map[idx - MAPW] == -1 ? 1 : 0
+                c += map[idx + MAPW] == -1 ? 1 : 0
+                if c == 3 {
+                    if rand() < 0.5 { map[idx] = -1 }
+                    keep_going = true
+                }
+            }
+        }
+        if !keep_going { break }
+
+    }
+
+    // double the map y direction
+    list<int> tmap = map
+    for y in 0..MAPH {
+        for x in 0..MAPW {
+            int idx = y * MAPW + x
+            int tidx = (y - y % 2) * math::div(MAPW, 2) + x
+            map[idx] = tmap[tidx]
+        }
+    }
+
+    // change tiles to MAP_FLOOR
+    for i in 0..MAPSZ {
+        if -1 != map[i] { map[i] = MAP_FLOOR }
+    }
+
+    // assign walls
+    for y in 2..MAPH-2 {
+        for x in 1..MAPW-1 {
+            int idx = y * MAPW + x
+            if map[idx] == MAP_FLOOR && map[idx + MAPW] == MAP_FLOOR && map[idx - MAPW] == -1 {
+                map[idx] = MAP_WALL
+            }
+        }
+    }
+
+    // chop corners
+    list<int> tmap = map
+    for y in 2..MAPH-2 {
+        for x in 1..MAPW-1 {
+            int idx = y * MAPW + x
+            int c0 = map[idx - MAPW - 1]
+            int c1 = map[idx - MAPW]
+            int c2 = map[idx - MAPW + 1]
+            int c3 = map[idx - 1]
+            int c4 = map[idx]
+            int c5 = map[idx + 1]
+            int c6 = map[idx + MAPW - 1]
+            int c7 = map[idx + MAPW]
+            int c8 = map[idx + MAPW + 1]
+            
+            if c4 == MAP_FLOOR && rand() < 0.25 {
+                // bottom right
+                if c0 == MAP_FLOOR && c1 == MAP_FLOOR && c3 == MAP_FLOOR && c5 == -1 && c7 == -1 { tmap[idx] = -1; continue }
+                // bottom left
+                if c1 == MAP_FLOOR && c2 == MAP_FLOOR && c3 == -1 && c5 == MAP_FLOOR && c7 == -1 { tmap[idx] = -1; continue }
+                if c1 == MAP_WALL && c3 == -1 && c5 == MAP_FLOOR && c7 == MAP_FLOOR && c8 == MAP_FLOOR {
+                    tmap[idx - MAPW] = -1
+                    tmap[idx] = MAP_WALL
+                }
+                if c1 == MAP_WALL && c3 == MAP_FLOOR && c5 == -1 && c6 == MAP_FLOOR && c7 == MAP_FLOOR {
+                    tmap[idx - MAPW] = -1
+                    tmap[idx] = MAP_WALL
+                }
+            }
+        }
+    }
+    map = tmap
+
+    // pillar pattern matching
+    list<int> p0 = list::fill(MAP_FLOOR, 12)
+    list<int> p1 = p0
+    list<int> p2 = p0
+    for y in 0..4 {
+        p1[y * 3] = -1
+        p2[y * 3 + 2] = -1
+    }
+
+    list<int> I = 0..MAPSZ
+    random::shuffle(&I)
+
+    for ii in 0..len(I) {
+        int i = I[ii]
+        int x = i % MAPW
+        int y = math::div(i - x, MAPW)
+        if x > MAPW-4 || y > MAPH-5 { continue }
+        for pass in 0..3 {
+            int c = 0
+            for yy in 0..4 {
+                for xx in 0..3 {
+                    int midx = (y + yy) * MAPW + x + xx
+                    int pidx = yy * 3 + xx
+                    if 0 == pass && map[midx] == p0[pidx] { c += 1 }
+                    if 1 == pass && map[midx] == p1[pidx] { c += 1 }
+                    if 2 == pass && map[midx] == p2[pidx] { c += 1 }
+                }
+            }
+            if c == 12 && rand() < 0.1 {
+                int idx = (y + 1) * MAPW + x + 1
+                map[idx] = -1
+                map[idx + MAPW] = MAP_WALL
+            }
+        }
+    }
+
+    // update map bounds
+    for y in 0..MAPH {
+        for x in 0..MAPW {
+            int idx = y * MAPW + x
+            if map[idx] == -1 { continue }
+            if x < map_bounds[0] { map_bounds[0] = x }
+            if x > map_bounds[2] { map_bounds[2] = x }
+            if y < map_bounds[1] { map_bounds[1] = y }
+            if y > map_bounds[3] { map_bounds[3] = y }
+        }
+    }
+}
+
+
+//-----------------------------------------------------------------------------
+fn gen_room() {
+    // convert 32x32 metadata into tile map
+
+    room = list::fill(-1, ROOMSZ)
+    seen64 = list::fill(0, ROOMSZ)
+
+    for y in 0..MAPH {
+        for x in 0..MAPW {
+            int midx = y * MAPW + x
+            int ridx = y * 2 * ROOMW + x * 2
+
+            if map[midx] == MAP_WALL {
+                room[ridx + 0] = 0
+                room[ridx + 1] = 1
+                room[ridx + 0 + ROOMW] = 32
+                room[ridx + 1 + ROOMW] = 33
+            }
+
+            if map[midx] == MAP_FLOOR {
+                room[ridx + 0] = 130
+                room[ridx + 1] = 129
+                room[ridx + 0 + ROOMW] = 98
+                room[ridx + 1 + ROOMW] = 97
+            }
+
+            if y > 0 && map[midx] == MAP_FLOOR && map[midx - MAPW] == MAP_WALL {
+                room[ridx + 0] = 66
+                room[ridx + 1] = 65
+            }
+
+            if y < MAPH-1 && map[midx] == MAP_FLOOR && map[midx + MAPW] == -1 {
+                room[ridx + 0 + ROOMW] = 162
+                room[ridx + 1 + ROOMW] = 161
+            }
+
+            if x < MAPW-1 && map[midx] == -1 && map[midx + 1] > -1 {
+                room[ridx + 1] = 133
+                room[ridx + 1 + ROOMW] = 165
+            }
+
+            if x < MAPW-1 && map[midx] == MAP_FLOOR && (map[midx + 1] == -1 || map[midx + 1] == MAP_WALL) {
+                room[ridx + 1] = 131
+                room[ridx + 1 + ROOMW] = 99
+            }
+
+            if x > 0 && map[midx] == -1 && map[midx - 1] > -1 {
+                room[ridx] = 132
+                room[ridx + ROOMW] = 164
+            }
+
+            if x > 0 && map[midx] == MAP_FLOOR && (map[midx - 1] == -1 || map[midx - 1] == MAP_WALL) {
+                room[ridx] = 128
+                room[ridx + ROOMW] = 96
+            }
+
+            if x < MAPW-1 && y > 0 && map[midx] == -1 && map[midx - MAPW] == -1 && map[midx - MAPW + 1] > -1 && map[midx + 1] == -1 {
+                room[ridx + 1] = 197
+                room[ridx + 1 + ROOMW] = 229
+            }
+
+            if x > 0 && y > 0 && map[midx] == -1 && map[midx - MAPW] == -1 && map[midx - MAPW - 1] > -1 && map[midx - 1] == -1 {
+                room[ridx] = 196
+                room[ridx + ROOMW] = 228
+            }
+
+            if y > 0 && map[midx] == -1 && map[midx - MAPW] > -1 {
+                room[ridx + 0] = 192
+                room[ridx + 1] = 193
+                room[ridx + 0 + ROOMW] = 224
+                room[ridx + 1 + ROOMW] = 225
+
+                if x > 0 && map[midx - 1] > -1 {
+                    room[ridx] = 195
+                    room[ridx + ROOMW] = 227
+                }
+
+                if x < MAPW-1 && map[midx + 1] > -1 {
+                    room[ridx + 1] = 194
+                    room[ridx + 1 + ROOMW] = 226
+                }
+            }
+
+        }
+    }
+
+}

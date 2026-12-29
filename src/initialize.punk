@@ -1,0 +1,22 @@
+//-----------------------------------------------------------------------------
+// game initialization
+//-----------------------------------------------------------------------------
+
+
+@start {
+    gen_map()
+    gen_room()
+
+    init_party()
+    
+    gen_mobs()
+    
+    camera = party[0].pos
+    selector = camera
+    
+    update_visibility()
+
+    key_delay = 30
+    state = :MOVE
+    update_move_dist(party[sel_party_member].pos)
+}
